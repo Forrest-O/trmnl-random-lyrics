@@ -1,0 +1,195 @@
+{% template lyrics %}
+  {% assign subtitle_id = "title-" | append_random %}
+  {% assign title_id = "title-" | append_random %}
+  {% assign lyric_id = "lyric-" | append_random %}
+  {% assign album_id = "album-" | append_random %}
+  {% assign blocker_id = "blocker-" | append_random %}
+
+  <div class="layout layout--col layout--stretch w-full h-full">
+    <div class="flex flex--col stretch w-full h-full">
+      <span class="title" id="{{ title_id }}">Error Loading Song Lyrics</span>
+      <span class="title title--small" id="{{ subtitle_id }}">The request took too long to complete</span>
+      <div class="content-element content description stretch text--center" id="{{ lyric_id }}"></div>
+    </div>
+  </div>
+
+  <div class="title_bar">
+    <img class="image image-stroke" src="data:image/png;base64,iVBORw0KGgoAAAANSUhEUgAAACAAAAAgCAYAAABzenr0AAAAAXNSR0IArs4c6QAAAARnQU1BAACxjwv8YQUAAAAJcEhZcwAADsMAAA7DAcdvqGQAAAAZdEVYdFNvZnR3YXJlAFBhaW50Lk5FVCA1LjEuMTGKCBbOAAAAuGVYSWZJSSoACAAAAAUAGgEFAAEAAABKAAAAGwEFAAEAAABSAAAAKAEDAAEAAAACAAAAMQECABEAAABaAAAAaYcEAAEAAABsAAAAAAAAAGAAAAABAAAAYAAAAAEAAABQYWludC5ORVQgNS4xLjExAAADAACQBwAEAAAAMDIzMAGgAwABAAAAAQAAAAWgBAABAAAAlgAAAAAAAAACAAEAAgAEAAAAUjk4AAIABwAEAAAAMDEwMAAAAAAGNdRzso9yOwAAAehJREFUWEft1zksBFEcx/F1NUSiJahEoxKNQkuBVqdRKIW4Kg0FBRqF0IiORkMoJCgUCnHElZC4RUPEkSDi+v5n521md9/svB3Z2cYv+ZiZxM78MsebNxkh8/SiAznYwS62cYgLvCDpmBZow1h4NS6fuMUxpJg4wCU8S5kUkP/ZRJW1ZRa3Ujd4RFLJwxl+/ugDUmoZlTBOLk6h26lf1yhEKFP+pCHFaJQVPwUG0I5Z7MPX3U8K7KVnYi9BHVSyUYpa9GAGe3iG85TrdMMosQWsU5cgulJypmJLdcEoyRbQRUoVYQ1RBYK6CdW4cG9tORL0UxB3vHQ9hpH8F/gvYFLgDfLcpiS6AjWYwDpWMAx5JQeSUaiRyo2fkVBlDmo/cSNhHzrDqynLl72MRBUogbw4TGI6jyxDPxawhEHIS0qbZjhPcyIN8EoLvF7JUZfAmh4Z5tteuqUeU8i3tjyiCjzYS5Pc2UtdsiAzJpNYl1IV2IDMWr1yAvkQcUsFTGe8chkiBY4wHV5NmBHIwOQWmWyqfXrFKuCMDDbzcN4oTkPwSjV0v9WRGzUucg1bIaPgFeSbbxGmg4/ceOfQHdDpHeVIGNmZnyFYpuy6gzpNIqUZh+7AQs5oIO+WJqziCa/YgnxlywzZTij0C+erz4u4cymvAAAAAElFTkSuQmCC">
+    <span class="title">{{ instance_name }}</span>
+    <span class="instance" id="{{ album_id }}"></span>
+  </div>
+
+  <img src="https://mariolurig.com/trmnl/wait/5" style="visibility: hidden" id="{{ blocker_id }}" />
+
+  <!-- Pass the whole newline-separated artist list to JS (escaped, decoded by dataset) -->
+  <div id="artist-data" data-artists="{{ artists | escape }}" hidden></div>
+
+  <script type="text/javascript">
+  function applyMultiLineEllipsisFromText(element, text) {
+    const containerHeight = element.clientHeight
+    const render = (textSlice) => element.innerHTML = textSlice.replace(/\n/g, '<br>') + '...'
+    let low = 0, high = text.length, truncated = text
+    while (low < high) {
+      const mid = Math.floor((low + high) / 2)
+      render(text.slice(0, mid))
+      if (element.scrollHeight <= containerHeight) { low = mid + 1; truncated = text.slice(0, mid) }
+      else { high = mid }
+    }
+    element.innerHTML = truncated.replace(/\n/g, '<br>') + (truncated.length < text.length ? '...' : '')
+  }
+
+  document.addEventListener("DOMContentLoaded", async () => {
+    const titleEle    = document.getElementById("{{ title_id }}")
+    const subtitleEle = document.getElementById("{{ subtitle_id }}")
+    const lyricEle    = document.getElementById("{{ lyric_id }}")
+    const albumEle    = document.getElementById("{{ album_id }}")
+    const blockerEle  = document.getElementById("{{ blocker_id }}")
+
+    const error = (msg) => {
+      titleEle.innerText = "Error Loading Song Lyrics"
+      subtitleEle.innerText = msg
+      blockerEle.src = ""
+      blockerEle.remove()
+    }
+
+    const artistDataEl = document.getElementById("artist-data")
+    if (!artistDataEl) return error("Missing artist-data element in template")
+
+    // Split the textarea value on newlines, trim each line, drop blanks.
+    // Commas inside names (Earth, Wind & Fire) are preserved.
+    const artistList = artistDataEl.dataset.artists
+      .split(/\r?\n/)
+      .map(s => s.trim())
+      .filter(s => s.length > 0)
+
+    if (artistList.length === 0) return error("No artists configured")
+
+    // Pick one random artist from the full list
+    const artistRaw = artistList[Math.floor(Math.random() * artistList.length)]
+
+    // Normalize for comparison: strip accents, lowercase, remove non-alphanumerics
+    const fold = (s) => s
+      .normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+      .toLowerCase()
+      .replace(/[^a-z0-9]/g, '')
+
+    const artistVariants = [artistRaw]
+    const stripped = artistRaw.normalize('NFD').replace(/[\u0300-\u036f]/g, '')
+    if (stripped !== artistRaw) artistVariants.push(stripped)
+
+    const VIDEO_RE = /\b(official\s+)?(music\s+)?video\b|\blyric\s+video\b|\bvisuali[sz]er\b|\bofficial\s+audio\b|\baudio\s+only\b/i
+
+    // Step 1: clean studio titles from iTunes Search API (CORS-enabled, no key)
+    const fetchTitles = async (artistName) => {
+      const targetFold = fold(artistName)
+      const itunesUrl =
+        `https://itunes.apple.com/search?term=${encodeURIComponent(artistName)}` +
+        `&media=music&entity=song&limit=50&country=US`
+
+      let json
+      try {
+        let resp = await fetch(itunesUrl)
+        if (!resp.ok) throw new Error(`iTunes HTTP ${resp.status}`)
+        json = await resp.json()
+      } catch (e) {
+        console.log('iTunes direct fetch failed, trying CORS proxy:', e)
+        try {
+          const proxied = `https://api.allorigins.win/raw?url=${encodeURIComponent(itunesUrl)}`
+          const resp = await fetch(proxied)
+          if (!resp.ok) return []
+          json = await resp.json()
+        } catch (e2) {
+          console.log('iTunes proxy fetch also failed:', e2)
+          return []
+        }
+      }
+
+      const results = json.results || []
+      const titles = []
+      for (const r of results) {
+        if (!r.trackName) continue
+        // Keep only tracks by the target artist (folded, accent-insensitive match)
+        const artistFold = fold(r.artistName || '')
+        if (!artistFold.includes(targetFold)) continue
+        if (VIDEO_RE.test(r.trackName)) continue
+        titles.push(r.trackName)
+
+        // Also add a "base title" with trailing (…)/[…] suffixes removed,
+        // to improve exact-match odds against LRCLIB
+        const base = r.trackName.replace(/\s*[\(\[].*?[\)\]]\s*$/g, '').trim()
+        if (base && base !== r.trackName) titles.push(base)
+      }
+      return titles
+    }
+
+    let titles = []
+    for (const variant of artistVariants) {
+      titles = await fetchTitles(variant)
+      if (titles.length > 0) break
+    }
+    if (titles.length === 0) return error(`No songs found for '${artistRaw}'`)
+
+    // Dedupe, shuffle, cap to keep LRCLIB request count reasonable
+    const candidates = [...new Set(titles)].sort(() => Math.random() - 0.5).slice(0, 8)
+
+    // Step 2: LRCLIB /api/get (EXACT match) — this is what excludes video entries
+    const urls = []
+    for (const artist of artistVariants) {
+      for (const t of candidates) {
+        urls.push(
+          `https://lrclib.net/api/get?artist_name=${encodeURIComponent(artist)}` +
+          `&track_name=${encodeURIComponent(t)}`
+        )
+      }
+    }
+
+    const fetchFirstMatch = async (urlList) => {
+      let failed = 0
+      const controller = new AbortController()
+      const { signal } = controller
+
+      const attempt = async (url) => {
+        const fail = () => {
+          failed++
+          if (failed === urlList.length) return null
+          return new Promise(() => {})
+        }
+        try {
+          const resp = await fetch(url, {
+            headers: { 'X-User-Agent': 'TRMNL-Lyrics/1.0' }, // CORS-safe
+            signal
+          })
+          if (!resp.ok) return fail()
+          const data = await resp.json()
+          if (!data.plainLyrics || data.plainLyrics.trim().length === 0) return fail()
+          if (VIDEO_RE.test(data.trackName || '') || VIDEO_RE.test(data.albumName || '')) return fail()
+          return data
+        } catch (err) {
+          return fail()
+        }
+      }
+
+      const result = await Promise.any(urlList.map(attempt))
+      controller.abort()
+      return result
+    }
+
+    let track
+    try {
+      track = await fetchFirstMatch(urls)
+    } catch (e) {
+      return error("Network error fetching lyrics")
+    }
+
+    if (!track) return error(`No lyrics found for '${artistRaw}'`)
+
+    titleEle.innerText = track.trackName || "Unknown Track"
+    subtitleEle.innerText = artistRaw || track.artistName
+    albumEle.innerText = track.albumName || ""
+    applyMultiLineEllipsisFromText(lyricEle, track.plainLyrics)
+
+    blockerEle.src = ""
+    blockerEle.remove()
+  })
+</script>
+{% endtemplate %}
