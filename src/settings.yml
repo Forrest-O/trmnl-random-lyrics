@@ -1,0 +1,30 @@
+---
+strategy: polling
+no_screen_padding: 'no'
+dark_mode: 'no'
+static_data: ''
+polling_verb: get
+framework_version: 2.3.7
+serverless_language: ''
+refresh_interval_floor: ''
+polling_url: ''
+polling_headers: ''
+polling_body: ''
+id: 589836
+oauth_enabled: 'false'
+oauth_pkce_enabled: 'no'
+custom_fields:
+- keyname: artists
+  field_type: text
+  name: Artists
+  description: Enter one artist per line. Commas, accents, and punctuation are allowed.
+  placeholder: Kanye West
+- keyname: author_details
+  name: About This Plugin
+  category: entertainment
+  field_type: author_bio
+  description: Display random lyrics from any artist, for better or for worse.<br/><br/>Lyrics retrieved from LRCLIB and music data retrieved from iTunes.<br/><br/>Heavily modified fork of the plugin originally created by R4wizard.
+  github_url: https://github.com/Forrest-O
+name: Random Lyrics
+description: Displays lyrics by artists.
+refresh_interval: 15
