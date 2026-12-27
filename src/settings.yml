@@ -17,8 +17,9 @@ custom_fields:
 - keyname: artists
   field_type: text
   name: Artists
-  description: Enter one artist per line. Commas, accents, and punctuation are allowed.
-  placeholder: Kanye West
+  description: Enter one artist per line.
+  placeholder: JAŸ-Z (return) Garth Brooks (return) Daft Punk (return) Earth, Wind & Fire
+  help_text: Commas, accents, and punctuation are allowed.
 - keyname: author_details
   name: About This Plugin
   category: entertainment
